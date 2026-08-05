@@ -1,10 +1,14 @@
 
 import streamlit as st
-from chatbot import OpsAssistChatbot
 import pandas as pd
-import plotly.express as px
-from problem_analyzer import analyze_problem
+import matplotlib.pyplot as plt
 
+from chatbot import OpsAssistChatbot
+
+
+# -----------------------------
+# Page Configuration
+# -----------------------------
 
 st.set_page_config(
     page_title="OpsAssist AI",
@@ -13,251 +17,410 @@ st.set_page_config(
 )
 
 
-# Sidebar Navigation
+# -----------------------------
+# Session State
+# -----------------------------
 
-st.sidebar.title("🚀 OpsAssist AI")
-
-page = st.sidebar.radio(
-    "Choose Module",
-    [
-        "🤖 Chatbot",
-        "📊 Dashboard",
-        "🧠 Problem Analyzer"
-    ]
-)
+if "selected_problem" not in st.session_state:
+    st.session_state["selected_problem"] = ""
 
 
-# Load data
+# -----------------------------
+# Sidebar
+# -----------------------------
 
-df = pd.read_csv(
+with st.sidebar:
+
+    st.title("📊 OpsAssist AI")
+
+    st.write(
+        """
+        ### About Project
+
+        OpsAssist AI is an intelligent operations 
+        decision-support assistant.
+
+        It analyzes business problems and provides:
+
+        - Root Cause Analysis
+        - Business Impact
+        - Recommended Actions
+        - KPIs
+        - Responsible Teams
+        """
+    )
+
+    st.divider()
+
+    st.subheader("🤖 AI Approach")
+
+    st.write(
+        """
+        Technologies Used:
+
+        ✅ NLP Text Processing  
+        ✅ TF-IDF Vectorization  
+        ✅ Cosine Similarity  
+        ✅ Confidence-Based Analysis
+        """
+    )
+
+    st.divider()
+
+    st.subheader("📌 Use Cases")
+
+    st.write(
+        """
+        • Employee Issues
+
+        • Customer Complaints
+
+        • Supply Chain Problems
+
+        • Process Inefficiencies
+
+        • Operational Challenges
+        """
+    )
+
+    st.divider()
+
+    st.caption(
+        "Built using Python, Streamlit, NLP & Machine Learning"
+    )
+
+
+# -----------------------------
+# Load Chatbot
+# -----------------------------
+
+bot = OpsAssistChatbot(
     "data/operations_faq.csv"
 )
 
 
-# ---------------- CHATBOT ----------------
+# -----------------------------
+# Main Page
+# -----------------------------
 
-if page == "🤖 Chatbot":
+st.title("📊 OpsAssist AI")
 
-    bot = OpsAssistChatbot(
-        "data/operations_faq.csv"
-    )
-
-
-    st.title("🤖 OpsAssist AI Chatbot")
-
-    st.subheader(
-        "Intelligent Operations Decision Support Assistant"
-    )
+st.subheader(
+    "Intelligent Operations Decision Support Assistant"
+)
 
 
-    question = st.text_area(
-        "Describe your business problem",
-        height=120
-    )
+st.write(
+    "Analyze operational challenges using AI-powered decision support."
+)
 
 
-    if st.button("Analyze"):
+# -----------------------------
+# Sample Problems
+# -----------------------------
 
-        if question.strip():
+st.subheader(
+    "💡 Try Sample Business Problems"
+)
 
-            result = bot.get_answer(question)
+
+sample_problems = [
+
+    "Customer complaints have increased due to delayed deliveries",
+
+    "Employees are leaving the company frequently",
+
+    "Warehouse productivity has decreased",
+
+    "Inventory levels are too high",
+
+    "Supply chain delays are affecting operations"
+
+]
 
 
-            st.success(
-                "Analysis Complete"
+cols = st.columns(3)
+
+
+for index, problem in enumerate(sample_problems):
+
+    if cols[index % 3].button(problem):
+
+        st.session_state["selected_problem"] = problem
+
+
+
+# -----------------------------
+# User Input
+# -----------------------------
+
+question = st.text_area(
+
+    "💬 Describe your business problem",
+
+    value=st.session_state["selected_problem"],
+
+    height=120,
+
+    placeholder=
+    "Example: Customer complaints have increased due to delayed deliveries..."
+
+)
+
+
+
+# -----------------------------
+# Analyze Button
+# -----------------------------
+
+if st.button("🔍 Analyze Problem"):
+
+
+    if question.strip():
+
+
+        result = bot.get_answer(question)
+
+
+        st.success(
+            "Analysis Complete"
+        )
+
+
+        # -----------------------------
+        # Metrics
+        # -----------------------------
+
+        col1, col2 = st.columns(2)
+
+
+        with col1:
+
+            st.metric(
+                "Issue Type",
+                result["issue_type"]
             )
 
 
-            col1, col2 = st.columns(2)
+            st.metric(
+                "Priority",
+                result["priority"]
+            )
 
 
-            with col1:
+            st.metric(
+                "Category",
+                result["category"]
+            )
 
-                st.metric(
-                    "Issue Type",
-                    result["issue_type"]
+
+        with col2:
+
+
+            st.metric(
+                "Responsible Team",
+                result["responsible_team"]
+            )
+
+
+            confidence_percentage = (
+                result["confidence"] * 100
+            )
+
+
+            st.metric(
+                "Confidence",
+                f"{confidence_percentage:.2f}%"
+            )
+
+
+            # Confidence Explanation
+
+            if confidence_percentage >= 70:
+
+                st.success(
+                    "🟢 High Confidence: "
+                    "Strong match found in operational knowledge base."
                 )
 
-                st.metric(
-                    "Priority",
-                    result["priority"]
-                )
 
-                st.metric(
-                    "Category",
-                    result["category"]
-                )
+            elif confidence_percentage >= 35:
 
-
-            with col2:
-
-                st.metric(
-                    "Responsible Team",
-                    result["responsible_team"]
-                )
-
-                st.metric(
-                    "Confidence",
-                    f"{result['confidence']*100:.2f}%"
+                st.info(
+                    "🟡 Medium Confidence: "
+                    "Related problem found, but validation may be required."
                 )
 
 
-            st.subheader(
-                "Business Impact"
-            )
+            else:
 
-            st.info(
-                result["business_impact"]
-            )
-
-
-            st.subheader(
-                "Root Cause"
-            )
-
-            st.warning(
-                result["root_cause"]
-            )
+                st.warning(
+                    "🔴 Low Confidence: "
+                    "No strong match found. General operational analysis provided."
+                )
 
 
-            st.subheader(
-                "Recommended Actions"
-            )
 
-            st.success(
-                result["recommendation"]
-            )
+        # -----------------------------
+        # Analysis Output
+        # -----------------------------
 
 
-            st.subheader(
-                "Key KPI"
-            )
+        st.subheader(
+            "📉 Business Impact"
+        )
+
+        st.info(
+            result["business_impact"]
+        )
+
+
+
+        st.subheader(
+            "🔍 Root Cause"
+        )
+
+        st.warning(
+            result["root_cause"]
+        )
+
+
+
+        st.subheader(
+            "✅ Recommended Actions"
+        )
+
+        st.success(
+            result["recommendation"]
+        )
+
+
+
+        st.subheader(
+            "📈 Key KPI"
+        )
+
+        st.write(
+            result["kpis"]
+        )
+
+
+
+        # -----------------------------
+        # KPI Dashboard
+        # -----------------------------
+
+
+        st.divider()
+
+        st.subheader(
+            "📊 Operational KPI Dashboard"
+        )
+
+
+        kpi_data = pd.DataFrame(
+
+            {
+
+                "Metric":
+                [
+
+                    "Productivity",
+
+                    "Quality",
+
+                    "Customer Satisfaction",
+
+                    "Process Efficiency",
+
+                    "Employee Satisfaction"
+
+                ],
+
+
+                "Score":
+                [
+
+                    78,
+
+                    85,
+
+                    72,
+
+                    80,
+
+                    75
+
+                ]
+
+            }
+
+        )
+
+
+
+        dashboard_col1, dashboard_col2 = st.columns(2)
+
+
+
+        with dashboard_col1:
+
 
             st.write(
-                result["kpis"]
+                "### KPI Performance"
+            )
+
+
+            st.dataframe(
+                kpi_data,
+                hide_index=True
             )
 
 
 
-# ---------------- DASHBOARD ----------------
+        with dashboard_col2:
 
 
-elif page == "📊 Dashboard":
+            st.write(
+                "### KPI Visualization"
+            )
 
 
-    st.title(
-        "📊 Operations Analytics Dashboard"
-    )
+            fig, ax = plt.subplots()
 
 
-    st.write(
-        "Visual analysis of operational issues."
-    )
+            ax.bar(
+
+                kpi_data["Metric"],
+
+                kpi_data["Score"]
+
+            )
 
 
-    col1, col2, col3 = st.columns(3)
+            ax.set_ylabel(
+                "Performance Score (%)"
+            )
 
 
-    with col1:
-        st.metric(
-            "Total Problems",
-            len(df)
+            ax.set_ylim(
+                0,
+                100
+            )
+
+
+            plt.xticks(
+                rotation=45,
+                ha="right"
+            )
+
+
+            st.pyplot(fig)
+
+
+
+    else:
+
+        st.warning(
+            "Please enter a business problem first."
         )
-
-
-    with col2:
-        st.metric(
-            "High Priority Issues",
-            len(
-                df[df["priority"]=="High"]
-            )
-        )
-
-
-    with col3:
-        st.metric(
-            "Categories",
-            df["category"].nunique()
-        )
-
-
-    st.subheader(
-        "Problems by Category"
-    )
-
-
-    category_count = (
-        df["category"]
-        .value_counts()
-        .reset_index()
-    )
-
-
-    category_count.columns = [
-        "Category",
-        "Count"
-    ]
-
-
-    fig = px.bar(
-        category_count,
-        x="Category",
-        y="Count"
-    )
-
-
-    st.plotly_chart(fig)
-
-
-
-# ---------------- ANALYZER ----------------
-
-
-elif page == "🧠 Problem Analyzer":
-
-
-    st.title(
-        "🧠 AI Operations Problem Analyzer"
-    )
-
-
-    st.write(
-        "Describe your business problem and AI will identify possible causes and recommendations."
-    )
-
-
-    problem = st.text_area(
-        "Enter your business problem:"
-    )
-
-
-    if st.button(
-        "Analyze Problem"
-    ):
-
-
-        if problem:
-
-
-            result = analyze_problem(
-                problem
-            )
-
-
-            st.subheader(
-                "Analysis Result"
-            )
-
-
-            for key, value in result.items():
-
-                st.write(
-                    f"**{key}:** {value}"
-                )
-
-
-        else:
-
-            st.warning(
-                "Please enter a problem."
-            )
