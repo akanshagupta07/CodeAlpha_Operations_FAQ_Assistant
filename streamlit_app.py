@@ -424,3 +424,12 @@ if st.button("🔍 Analyze Problem"):
         st.warning(
             "Please enter a business problem first."
         )
+    import streamlit as st
+
+st.image("assets/dashboard.png")
+
+st.image("assets/result1.png")
+
+st.image("assets/result2.png")
+
+st.image("assets/kpi.png")
